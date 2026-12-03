@@ -4,6 +4,8 @@
 - **Tagline:** Sub-5ms barge-in, deterministic DTMF severity locks, live telemetry tools, and EU DORA Art. 19 4-hour crisis triage over a real Twilio phone call.
 - **Target Track:** Track 1 — Voice AI Agent / Practical Utility (`$30,000` prize pool, Deadline `January 25, 2027 17:00 PT`)
 - **Open-Source License:** Apache-2.0 (`LICENSE` visible in repository root)
+- **Public GitHub Repository:** `https://github.com/Liebreich-Software/incident-relay-twilio-voice-ai`
+- **Demo Video (YouTube, Public, `< 3:00` — Master `02:35` ready):** `[INSERT PUBLIC YOUTUBE URL]`
 
 ---
 
@@ -17,7 +19,7 @@ When a P1 payment outage or ransomware event strikes a European financial entity
 
 ## What It Does
 
-1. **Twilio Voice Webhook (`POST /twiml/voice`):** Validates `X-Twilio-Signature` (HMAC-SHA1) and connects callers via `<Connect action="/twiml/handoff"><ConversationRelay ... interruptible="true" dtmfDetection="true"/></Connect>` (with optional `?mode=media-stream` for raw `<Connect><Stream>` 8kHz $\mu$-law bidirectional audio).
+1. **Twilio Voice Webhook (`POST /twiml/voice`):** Validates `X-Twilio-Signature` (HMAC-SHA1) and connects callers via `<Connect action="/twiml/handoff"><ConversationRelay ... interruptible="true" dtmfDetection="true"/></Connect>` (with optional `?mode=media-stream` for raw `<Connect><Stream>` 8kHz μ-law bidirectional audio).
 2. **Real-Time ConversationRelay State Machine (`WS /ws/conversation-relay`):**
    - Streams token-by-token responses (`{"type": "text", "token": "...", "last": false/true}`).
    - Executes **true async barge-in cancellation** on `{"type": "interrupt"}`, cancelling the active streaming task immediately and trimming assistant memory to `utteranceUntilInterrupt` so context stays 100% aligned with what the caller actually heard.
@@ -48,12 +50,12 @@ When a P1 payment outage or ransomware event strikes a European financial entity
 | **0:00 – 0:20** | Split screen: Phone dialer + IncidentRelay Ops Console (`GET /`). | "At 3 AM during a ransomware or SEPA payment outage, European financial teams have just 4 hours under EU DORA Article 19 to classify and report. IncidentRelay turns a Twilio phone number into a 24/7 Voice AI Crisis Commander built on Twilio ConversationRelay." |
 | **0:20 – 1:05** | **LIVE PHONE CALL:** Dial real Twilio number on speakerphone. Watch Ops Console light up with `setup` frame, live transcript, mid-call tools, `P1-CRITICAL`, Ticket `INC-...`, and ticking `03:59:58` DORA countdown. | **Caller (live on phone):** *"Urgent — payments.core.internal is rejecting SEPA clearing transfers with suspected ransomware affecting 18,000 customers."* <br> **IncidentRelay (Twilio ConversationRelay TTS):** Speaks P1 classification, live telemetry error rate (`64.2%`), DORA 4h countdown, and ticket readback code. |
 | **1:05 – 1:40** | **LIVE BARGE-IN & DTMF:** Interrupt the agent mid-sentence on the phone; show `BARGE-IN TRIMMED` + `<5 ms` cancel latency in the Ops Console, then press keypad **`0`** (readback) and **`9`** (live `<Dial>` transfer via `handoffData`). | **Caller interrupts mid-sentence:** *"Hold on — db-primary.fra is also locked."* <br> Show Twilio `interrupt` frame in Wire Inspector + trimmed assistant memory. Press **`9`** on phone keypad → Twilio executes `<Connect action="/twiml/handoff">` and transfers to the on-call commander. |
-| **1:40 – 2:15** | Open **TwiML & Audit Inspector** modal showing `<ConversationRelay>` XML, `X-Twilio-Signature` HMAC-SHA1 security, and `incidentrelay.audit.v1` SHA-256 JSON export. | "Under the hood: FastAPI + async WebSockets, RFC-accurate `X-Twilio-Signature` HMAC-SHA1 verification for HTTP and `wss://`, full `<Connect><Stream>` Bidirectional Media Streams support with G.711 $\mu$-law VAD, pluggable Gemini/OpenAI/Anthropic streaming, and 56 automated tests." |
+| **1:40 – 2:15** | Open **TwiML & Audit Inspector** modal showing `<ConversationRelay>` XML, `X-Twilio-Signature` HMAC-SHA1 security, and `incidentrelay.audit.v1` SHA-256 JSON export. | "Under the hood: FastAPI + async WebSockets, RFC-accurate `X-Twilio-Signature` HMAC-SHA1 verification for HTTP and `wss://`, full `<Connect><Stream>` Bidirectional Media Streams support with G.711 μ-law VAD, pluggable Gemini/OpenAI/Anthropic streaming, and 56 automated tests." |
 | **2:15 – 2:40** | Terminal flash of `56 passed` + Playwright E2E green + GitHub Apache-2.0 repo URL. | "Zero-key local simulator included for instant testing, Apache-2.0 open source, and ready to wire to any Twilio number in 5 minutes. Thank you!" |
 
 ---
 
 ## Verification Evidence
 
-- **Unit & WebSocket Integration Tests:** `56 passed` (`pytest -v`) covering Twilio HMAC-SHA1 official test vector, TwiML XML schema & escaping, ConversationRelay streaming + true async barge-in cancellation, DTMF `1/2/3/0/9` + `handoffData`, DORA/NIS2 SLA math, SHA-256 canonical digest, and Bidirectional Media Streams $\mu$-law VAD `clear`.
+- **Unit & WebSocket Integration Tests:** `56 passed` (`pytest -v`) covering Twilio HMAC-SHA1 official test vector, TwiML XML schema & escaping, ConversationRelay streaming + true async barge-in cancellation, DTMF `1/2/3/0/9` + `handoffData`, DORA/NIS2 SLA math, SHA-256 canonical digest, and Bidirectional Media Streams μ-law VAD `clear`.
 - **Playwright Headless Chromium E2E:** Verified against live `uvicorn` server with **0 console errors**, **0 page errors**, **0 failed HTTP requests**, and 4 captured UI screenshots in `screenshots/`.
