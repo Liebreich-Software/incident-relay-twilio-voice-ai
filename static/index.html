@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IncidentRelay — Twilio ConversationRelay Voice AI Crisis Command</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ef4444'/%3E%3Ctext x='16' y='21' font-family='sans-serif' font-size='14' font-weight='bold' text-anchor='middle' fill='white'%3EIR%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IR</div>
+        <div>
+          <h1>IncidentRelay</h1>
+          <p class="subtitle">Twilio ConversationRelay &bull; 24/7 IT Crisis &amp; DORA/NIS2 Voice AI Agent</p>
+        </div>
+      </div>
+
+      <div class="topbar-meta">
+        <span class="pill pill-status" id="ops-status-pill" aria-live="polite">
+          <span class="dot" id="ops-dot"></span>
+          <span id="ops-status-text">Connecting Ops WS&hellip;</span>
+        </span>
+        <span class="pill pill-neutral" id="llm-backend-pill">LLM: loading&hellip;</span>
+        <span class="pill pill-neutral" id="sig-mode-pill">HMAC-SHA1: &hellip;</span>
+        <button type="button" class="btn btn-secondary" id="open-inspector-btn">
+          TwiML &amp; Audit Inspector
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-strip" aria-label="Real-time voice telemetry">
+      <article class="kpi-card">
+        <span class="kpi-label">Active Calls</span>
+        <strong class="kpi-value" id="kpi-active-calls">0</strong>
+        <span class="kpi-sub" id="kpi-total-calls">0 total sessions</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Mean Voice TTFB</span>
+        <strong class="kpi-value mono" id="kpi-ttfb">&mdash;</strong>
+        <span class="kpi-sub">First token over WS</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Barge-In Cancel</span>
+        <strong class="kpi-value mono" id="kpi-barge-in">&mdash;</strong>
+        <span class="kpi-sub" id="kpi-barge-count">0 interruptions handled</span>
+      </article>
+      <article class="kpi-card kpi-card-dora" id="kpi-dora-card">
+        <span class="kpi-label">DORA Art. 19 (4h Clock)</span>
+        <strong class="kpi-value mono" id="kpi-dora-countdown">STANDBY</strong>
+        <span class="kpi-sub" id="kpi-dora-sub">No major incident active</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">DTMF &amp; P1 Escalations</span>
+        <strong class="kpi-value mono" id="kpi-dtmf-p1">0 / 0</strong>
+        <span class="kpi-sub">Keypad overrides / P1s</span>
+      </article>
+    </section>
+
+    <main class="workspace-grid">
+      <!-- LEFT: Interactive Twilio ConversationRelay Simulator -->
+      <section class="panel simulator-panel" aria-labelledby="sim-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="sim-heading">Twilio ConversationRelay Simulator</h2>
+            <p class="panel-desc">Sends authentic Twilio JSON frames to <code>WS /ws/conversation-relay</code></p>
+          </div>
+          <span class="badge badge-idle" id="sim-call-badge">IDLE</span>
+        </div>
+
+        <div class="sim-controls-row">
+          <button type="button" class="btn btn-primary" id="start-call-btn">Start Live Call</button>
+          <button type="button" class="btn btn-danger" id="end-call-btn" disabled>Hang Up</button>
+          <label class="toggle-label" title="Speak AI tokens aloud using browser SpeechSynthesis">
+            <input type="checkbox" id="tts-toggle">
+            <span>Browser TTS</span>
+          </label>
+        </div>
+
+        <div class="caller-meta-bar mono" id="sim-call-meta">
+          No active CallSid &bull; Click &ldquo;Start Live Call&rdquo; to transmit Twilio <code>setup</code>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-label">1-Click Crisis Scenarios</div>
+          <div class="preset-stack">
+            <button type="button" class="btn btn-preset" data-preset="p1-sepa" disabled>
+              <strong>P1 Ransomware / SEPA:</strong> payments.core.internal rejecting clearing, 18k customers
+            </button>
+            <button type="button" class="btn btn-preset" data-preset="p2-sso" disabled>
+              <strong>P2 Auth SSO Outage:</strong> auth-sso.prod 503 errors, 4,200 users locked out
+            </button>
+            <button type="button" class="btn btn-preset" data-preset="db-update" disabled>
+              <strong>Escalation Update:</strong> db-primary.fra lock + unauthorized credential breach
+            </button>
+          </div>
+        </div>
+
+        <form class="prompt-form" id="prompt-form">
+          <label for="prompt-input" class="sub-label">Caller Voice Prompt (<code>type: "prompt"</code>)</label>
+          <div class="prompt-input-row">
+            <input
+              id="prompt-input"
+              type="text"
+              placeholder="Speak or type caller utterance..."
+              autocomplete="off"
+              disabled
+            >
+            <button type="button" class="btn btn-secondary" id="mic-btn" disabled title="Use Web Speech API microphone">
+              Mic
+            </button>
+            <button type="submit" class="btn btn-primary" id="send-prompt-btn" disabled>Send</button>
+          </div>
+        </form>
+
+        <div class="barge-in-box">
+          <button type="button" class="btn btn-barge" id="barge-in-btn" disabled>
+            &#9889; Trigger Real-Time Barge-In (interrupt)
+          </button>
+          <p class="hint-text">
+            Cancels active server token streaming mid-sentence and trims assistant memory to <code>utteranceUntilInterrupt</code>.
+          </p>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-label">Phone Keypad (<code>type: "dtmf"</code>)</div>
+          <div class="dtmf-grid">
+            <button type="button" class="btn-dtmf" data-digit="1" disabled>
+              <span class="dtmf-num">1</span>
+              <span class="dtmf-txt">Breach P1</span>
+            </button>
+            <button type="button" class="btn-dtmf" data-digit="2" disabled>
+              <span class="dtmf-num">2</span>
+              <span class="dtmf-txt">Outage P2</span>
+            </button>
+            <button type="button" class="btn-dtmf" data-digit="3" disabled>
+              <span class="dtmf-num">3</span>
+              <span class="dtmf-txt">Degraded</span>
+            </button>
+            <button type="button" class="btn-dtmf" data-digit="0" disabled>
+              <span class="dtmf-num">0</span>
+              <span class="dtmf-txt">Readback</span>
+            </button>
+            <button type="button" class="btn-dtmf btn-dtmf-escalate" data-digit="9" disabled>
+              <span class="dtmf-num">9</span>
+              <span class="dtmf-txt">Human &lt;Dial&gt;</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER: Live Transcript & Tool Calls -->
+      <section class="panel transcript-panel" aria-labelledby="transcript-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="transcript-heading">Live Call Transcript &amp; Mid-Call Tools</h2>
+            <p class="panel-desc">Streaming ConversationRelay tokens, barge-in trims, and live tool invocations</p>
+          </div>
+          <div class="call-selector-wrap">
+            <label for="call-selector" class="sr-only">Select call session</label>
+            <select id="call-selector" aria-label="Select call session">
+              <option value="">No calls yet</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="streaming-banner" id="streaming-banner" hidden>
+          <span class="pulse-dot"></span>
+          <span>Streaming tokens from server:</span>
+          <span class="mono" id="streaming-preview"></span>
+        </div>
+
+        <div class="transcript-feed" id="transcript-feed" aria-live="polite">
+          <div class="empty-state">
+            <p><strong>Ready for incoming Twilio calls or local simulation.</strong></p>
+            <p>Start a call on the left or point your Twilio phone number webhook to <code>POST /twiml/voice</code>.</p>
+          </div>
+        </div>
+
+        <div class="tools-drawer">
+          <div class="sub-label">Executed Mid-Call Tools</div>
+          <div class="tool-list" id="tool-list">
+            <span class="muted">No tools executed yet.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Incident Dossier, DORA/NIS2 Compliance & Raw Protocol Wire -->
+      <aside class="right-column">
+        <section class="panel dossier-panel" aria-labelledby="dossier-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="dossier-heading">Incident &amp; DORA/NIS2 Dossier</h2>
+              <p class="panel-desc">Deterministic compliance classification &amp; cryptographic digest</p>
+            </div>
+            <span class="badge badge-unclassified" id="dossier-severity">UNCLASSIFIED</span>
+          </div>
+
+          <dl class="dossier-grid">
+            <div class="dossier-item">
+              <dt>Ticket ID</dt>
+              <dd class="mono" id="dossier-ticket">&mdash;</dd>
+            </div>
+            <div class="dossier-item">
+              <dt>Category</dt>
+              <dd id="dossier-category">unclassified</dd>
+            </div>
+            <div class="dossier-item">
+              <dt>Affected Systems</dt>
+              <dd id="dossier-systems"><span class="muted">None detected</span></dd>
+            </div>
+            <div class="dossier-item">
+              <dt>Pager Dispatch</dt>
+              <dd id="dossier-pager"><span class="muted">Standby</span></dd>
+            </div>
+          </dl>
+
+          <div class="compliance-box" id="compliance-box">
+            <div class="compliance-head">
+              <strong>Regulatory Deadlines (EU DORA Art. 19 &amp; NIS2 Art. 23)</strong>
+              <span class="badge badge-idle" id="dora-flag-badge">NOT TRIGGERED</span>
+            </div>
+            <div class="deadline-rows mono">
+              <div><span>DORA Initial (4h):</span> <span id="dl-dora-4h">&mdash;</span></div>
+              <div><span>NIS2 Early Warn (24h):</span> <span id="dl-nis2-24h">&mdash;</span></div>
+              <div><span>DORA Intermediate (72h):</span> <span id="dl-dora-72h">&mdash;</span></div>
+              <div><span>DORA Final (1m):</span> <span id="dl-dora-1m">&mdash;</span></div>
+            </div>
+          </div>
+
+          <div class="digest-box">
+            <div class="digest-head">
+              <span class="sub-label">SHA-256 Call Transcript &amp; Evidence Digest</span>
+              <button type="button" class="btn btn-xs btn-secondary" id="export-json-btn" disabled>
+                Inspect Audit JSON
+              </button>
+            </div>
+            <code class="digest-value" id="dossier-digest">&mdash;</code>
+          </div>
+        </section>
+
+        <section class="panel wire-panel" aria-labelledby="wire-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="wire-heading">Twilio Wire Protocol Inspector</h2>
+              <p class="panel-desc">Raw ConversationRelay JSON frames (IN &rarr; / OUT &larr;)</p>
+            </div>
+            <span class="mono muted" id="wire-frame-count">0 frames</span>
+          </div>
+          <div class="wire-log mono" id="wire-log">
+            <span class="muted">Waiting for WebSocket frames&hellip;</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Native <dialog> Modal for TwiML & Audit JSON Evidence Inspection -->
+  <dialog class="inspector-dialog" id="inspector-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <h2 id="dialog-title">TwiML Webhook &amp; Cryptographic Audit Inspector</h2>
+      <button type="button" class="btn btn-secondary btn-xs" id="close-dialog-btn">Close (Esc)</button>
+    </div>
+    <div class="dialog-tabs" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="twiml-cr">
+        ConversationRelay TwiML
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="twiml-ms">
+        Media Streams TwiML
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audit-json">
+        Call Audit Export JSON
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="dialog-meta mono" id="dialog-meta"></div>
+      <pre class="code-viewer mono" id="dialog-code"></pre>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
